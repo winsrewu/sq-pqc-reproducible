@@ -68,9 +68,15 @@ tools/build-sq-deb.sh --work /tmp/w --outdir /tmp/out
 ## CI
 
 `.github/workflows/build-sq-deb.yml` runs `--container` once, computes the
-sha256 and fails unless it equals `EXPECTED_SHA256`. On success the `.deb`,
-`.sha256`, `buildinfo.txt` and `environment.txt` are uploaded as build
+sha256 and fails unless it equals `EXPECTED_SHA256`; it also fails if that hash
+is not written in this file. On success the `.deb`, `.sha256`, `buildinfo.txt`,
+`environment.txt`, `Cargo.lock` and `cargo-deps.txt` are uploaded as build
 artifacts. No release is created.
+
+It runs on manual dispatch and on pushes to `main` that touch `tools/`, the
+workflow itself or this README. There is deliberately **no tag trigger**: this
+repository pins upstream `sq` versions, and introducing its own tag namespace
+would collide with `sq`'s release tags.
 
 ## Host interactions (deliberate vs not)
 

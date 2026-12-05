@@ -5,6 +5,11 @@ name: build-sq-deb
 # value documented in README.md.  No release is created; the artifact is
 # attached to the workflow run.
 #
+# Triggers: manual dispatch, or a push to main that touches the build inputs
+# (tools/, this workflow, README).  Deliberately no tag trigger - this repo
+# pins upstream sq versions, and a tag namespace here would collide with sq's
+# own release tags.
+#
 # The build environment (container image digest, apt snapshot, OpenSSL/rustc/
 # crate pins) lives in tools/build-sq-deb.sh, so this job runs exactly the
 # command a developer runs locally:
@@ -16,10 +21,14 @@ name: build-sq-deb
 # whenever a pin changes.
 
 on:
-  push:
-    tags:
-      - "sq-v*"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/**"
+      - ".github/workflows/build-sq-deb.yml"
+      - "README.md"
 
 permissions:
   contents: read
@@ -38,6 +47,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check that README documents this hash
+        run: |
+          set -euo pipefail
+          grep -Fq "$EXPECTED_SHA256" README.md
 
       - name: Build the .deb in the pinned container
         run: tools/build-sq-deb.sh --container
