@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: build-sq-deb
 
 # Builds the .deb and refuses to publish it unless its SHA-256 matches the

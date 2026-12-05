@@ -40,6 +40,7 @@
 #   capnproto clang libclang-19-dev gnupg dpkg-dev  [clang must be pinned:
 #   libclang >= 22 makes bindgen 0.71.1 emit opaque structs that break ossl]
 #
+# SPDX-License-Identifier: MIT
 set -Eeuo pipefail
 umask 022
 export TZ=UTC LC_ALL=C LANG=C
