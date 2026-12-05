@@ -1,0 +1,81 @@
+name: build-sq-deb
+
+# Builds the .deb and refuses to publish it unless its SHA-256 matches the
+# value documented in README.md.  No release is created; the artifact is
+# attached to the workflow run.
+#
+# The build environment (container image digest, apt snapshot, OpenSSL/rustc/
+# crate pins) lives in tools/build-sq-deb.sh, so this job runs exactly the
+# command a developer runs locally:
+#
+#     tools/build-sq-deb.sh --container
+#
+# EXPECTED_SHA256 is the *theoretical* hash for the current pin set: same
+# inputs, same container, same bytes.  Bump it together with README.md
+# whenever a pin changes.
+
+on:
+  push:
+    tags:
+      - "sq-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-sq-deb-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EXPECTED_SHA256: 6acb715ce91e8cb9f89f583baeb1cbdb4ba682420a4c5ff7d705222dddfcceba
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the .deb in the pinned container
+        run: tools/build-sq-deb.sh --container
+
+      - name: Assert sha256
+        run: |
+          set -euo pipefail
+          deb=$(find dist -maxdepth 1 -name '*.deb' -print -quit)
+          test -n "$deb"
+          actual=$(sha256sum "$deb" | cut -d' ' -f1)
+          echo "artifact: $deb"
+          echo "expected: $EXPECTED_SHA256"
+          echo "actual:   $actual"
+          test "$actual" = "$EXPECTED_SHA256"
+
+      - name: Job summary
+        run: |
+          {
+            echo "## sq .deb"
+            echo
+            echo "sha256: \`$EXPECTED_SHA256\`"
+            echo
+            echo '```'
+            cat dist/buildinfo.txt
+            echo
+            cat dist/environment.txt
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sq-deb-${{ github.sha }}
+          path: |
+            dist/*.deb
+            dist/*.deb.sha256
+            dist/buildinfo.txt
+            dist/environment.txt
+            dist/Cargo.lock
+            dist/cargo-deps.txt
+          if-no-files-found: error
+          retention-days: 90
